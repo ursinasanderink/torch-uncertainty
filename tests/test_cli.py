@@ -12,6 +12,8 @@ class TestCLI:
         """Test CLI initialization."""
         sys.argv = [
             "file.py",
+            "--seed_everything",
+            "42",
             "--routine.model.class_path",
             "torch_uncertainty.models.resnet",
             "--routine.model.init_args.in_channels",

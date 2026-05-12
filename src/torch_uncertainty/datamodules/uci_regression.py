@@ -67,14 +67,12 @@ class UCIRegressionDataModule(TUDataModule):
             self.root,
             download=False,
         )
-        self.train, self.test, self.val = random_split(
-            full,
-            [
-                0.8 - self.val_split,
-                0.2,
-                self.val_split,
-            ],
-            generator=self.gen,
-        )
         if self.val_split == 0:
+            self.train, self.test = random_split(full, [0.8, 0.2], generator=self.gen)
             self.val = self.test
+        else:
+            self.train, self.test, self.val = random_split(
+                full,
+                [0.8 - self.val_split, 0.2, self.val_split],
+                generator=self.gen,
+            )

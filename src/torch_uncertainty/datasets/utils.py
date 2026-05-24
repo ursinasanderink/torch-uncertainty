@@ -1,6 +1,5 @@
 import copy
 import gzip
-import io
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -14,47 +13,47 @@ def load_arff(path: Path) -> pd.DataFrame:
 
     Handles both plain text and gzip-compressed ARFF files.
     """
-    try:
-        with gzip.open(path, "rt", encoding="utf-8") as f:
-            content = f.read()
-    except (gzip.BadGzipFile, OSError):
-        with path.open(encoding="utf-8") as f:
-            content = f.read()
+    with path.open("rb") as fb:
+        is_gzip = fb.read(2) == b"\x1f\x8b"
 
     col_names = []
-    data_start = 0
-    lines = content.splitlines()
+    found_data = False
 
-    for i, line in enumerate(lines):
-        stripped = line.strip()
-        lower = stripped.lower()
-        if not stripped or stripped.startswith("%"):
-            continue
-        if lower.startswith("@relation"):
-            continue
-        if lower.startswith("@attribute"):
-            parts = stripped.split(None, 2)
-            col_names.append(parts[1].strip("'\""))
-        elif lower.startswith("@data"):
-            data_start = i + 1
-            break
+    opener = gzip.open(path, "rt", encoding="utf-8") if is_gzip else path.open(encoding="utf-8")  # noqa: SIM115
 
-    if not col_names or data_start == 0:
-        raise ValueError(
-            f"Could not parse ARFF file '{path}': no @attribute or @data section found. "
-            "The file may be corrupt or not a valid ARFF file. "
-            "Delete the cached file and re-download."
+    with opener as f:
+        while True:
+            line = f.readline()
+            if not line:
+                break
+            stripped = line.strip()
+            lower = stripped.lower()
+            if not stripped or stripped.startswith("%"):
+                continue
+            if lower.startswith("@relation"):
+                continue
+            if lower.startswith("@attribute"):
+                parts = stripped.split(None, 2)
+                col_names.append(parts[1].strip("'\""))
+            elif lower.startswith("@data"):
+                found_data = True
+                break
+
+        if not col_names or not found_data:
+            raise ValueError(
+                f"Could not parse ARFF file '{path}': no @attribute or @data section found. "
+                "The file may be corrupt or not a valid ARFF file. "
+                "Delete the cached file and re-download."
+            )
+
+        return pd.read_csv(
+            f,
+            header=None,
+            names=col_names,
+            na_values=["?", ""],
+            skipinitialspace=True,
+            quotechar="'",
         )
-
-    data_content = "\n".join(lines[data_start:])
-    return pd.read_csv(
-        io.StringIO(data_content),
-        header=None,
-        names=col_names,
-        na_values=["?", ""],
-        skipinitialspace=True,
-        quotechar="'",
-    )
 
 
 def create_train_val_split(

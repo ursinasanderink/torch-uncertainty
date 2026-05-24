@@ -4,17 +4,13 @@ from .base import TabularClassificationDataset, load_arff
 
 
 class AmazonAccess(TabularClassificationDataset):
-    """The Amazon Employee Access dataset (OpenML 41135).
+    """The Amazon Employee Access dataset (OpenML 4135).
 
     Predicts whether an employee's request for access to a resource should be
     granted, based on role and resource identifiers. All nine predictive features
     are categorical (encoded as integers). Downloaded from OpenML as an ARFF.
 
     Note:
-        The exact OpenML dataset identifier for this dataset should be verified
-        before use. The URL below targets OpenML dataset 41135; if the download
-        fails, check ``https://www.openml.org`` for the correct file identifier.
-
         The licenses of the datasets may differ from TorchUncertainty's
         license. Check before use.
     """

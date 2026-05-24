@@ -7,6 +7,7 @@ import torch
 from torch import Generator, Tensor
 from torch.utils.data import Dataset
 from torchvision.datasets.utils import (
+    check_integrity,
     download_and_extract_archive,
     download_url,
 )
@@ -127,7 +128,7 @@ class TabularClassificationDataset(Dataset, ABC):
         return self.data.shape[0]
 
     def _check_integrity(self) -> bool:
-        return (self.root / self.dataset_name / self.filename).is_file()
+        return check_integrity(str(self.root / self.dataset_name / self.filename), self.md5_zip)
 
     def _standardize_tensor(self, data: Tensor) -> Tensor:
         out = (data - self.data_mean) / self.data_std

@@ -4,9 +4,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 import torch
-from torch import Generator, Tensor, tensor
+from torch import Generator, Tensor
 from torch.utils.data import Dataset
-from torchvision.datasets.utils import download_and_extract_archive, download_url
+from torchvision.datasets.utils import check_integrity, download_and_extract_archive, download_url
 
 from torch_uncertainty.datasets.utils import load_arff  # noqa: F401
 
@@ -72,7 +72,9 @@ class TabularRegressionDataset(Dataset, ABC):
                 replacement=False,
                 generator=gen,
             )
-            test_idx = tensor([i for i in range(len(self)) if i not in train_idx])
+            mask = torch.zeros(len(self), dtype=torch.bool)
+            mask[train_idx] = True
+            test_idx = torch.nonzero(~mask, as_tuple=False).squeeze(1)
             if self.apply_standardization:
                 self._compute_statistics(self.data[train_idx], self.targets[train_idx])
                 self._standardize()
@@ -102,7 +104,7 @@ class TabularRegressionDataset(Dataset, ABC):
         return data, target
 
     def _check_integrity(self) -> bool:
-        return (self._data_path / self.filename).is_file()
+        return check_integrity(str(self._data_path / self.filename), self.md5)
 
     def _compute_statistics(
         self,
